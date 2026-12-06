@@ -3,8 +3,8 @@ mode con cp select=437 >nul
 setlocal EnableDelayedExpansion
 rem Modified by myowninstaller (2026-12-06): see MODIFICATIONS.md
 
-set confhome=https://raw.githubusercontent.com/myowninstaller/engine/main
-set confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/main
+set confhome=https://raw.githubusercontent.com/myowninstaller/engine/1c0564f6b040d6f4b4e5e528c1955cfc66675475
+set confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/1c0564f6b040d6f4b4e5e528c1955cfc66675475
 rem set confhome_cn=https://www.ghproxy.cc/https://raw.githubusercontent.com/bin456789/reinstall/main
 
 set pkgs=curl,cpio,p7zip,dos2unix,jq,xz,gzip,zstd,openssl,bind-utils,libiconv,binutils
