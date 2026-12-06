@@ -1,9 +1,10 @@
 @echo off
 mode con cp select=437 >nul
 setlocal EnableDelayedExpansion
+rem Modified by myowninstaller (2026-12-06): see MODIFICATIONS.md
 
-set confhome=https://raw.githubusercontent.com/bin456789/reinstall/main
-set confhome_cn=https://cnb.cool/bin456789/reinstall/-/git/raw/main
+set confhome=https://raw.githubusercontent.com/myowninstaller/engine/main
+set confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/main
 rem set confhome_cn=https://www.ghproxy.cc/https://raw.githubusercontent.com/bin456789/reinstall/main
 
 set pkgs=curl,cpio,p7zip,dos2unix,jq,xz,gzip,zstd,openssl,bind-utils,libiconv,binutils

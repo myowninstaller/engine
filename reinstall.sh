@@ -1,13 +1,14 @@
 #!/usr/bin/env sh
 # shellcheck shell=bash
 # shellcheck disable=SC2086
+# Modified by myowninstaller (2026-12-06): see MODIFICATIONS.md
 
 # nixos 默认的配置不会生成 /bin/bash，因此需要用 /usr/bin/env
 # alpine 默认没有 bash，因此 shebang 用 sh，再 exec 切换到 bash
 
 set -eE
-confhome=https://raw.githubusercontent.com/bin456789/reinstall/main
-confhome_cn=https://cnb.cool/bin456789/reinstall/-/git/raw/main
+confhome=https://raw.githubusercontent.com/myowninstaller/engine/main
+confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/main
 # confhome_cn=https://www.ghproxy.cc/https://raw.githubusercontent.com/bin456789/reinstall/main
 
 # 用于判断 reinstall.sh 和 trans.sh 是否兼容
@@ -208,8 +209,13 @@ curl() {
     # 32位 cygwin 已停止更新，证书可能有问题，先添加 --insecure
     # centos 7 curl 不支持 --retry-connrefused --retry-all-errors
     # 因此手动 retry
+    # myowninstaller: check TLS certificates; keep --insecure only for old Cygwin on Windows
+    local tls_opt=
+    if is_in_windows; then
+        tls_opt=--insecure
+    fi
     for i in $(seq 5); do
-        if command curl --insecure --connect-timeout 10 -f "$@"; then
+        if command curl $tls_opt --connect-timeout 10 -f "$@"; then
             return
         else
             ret=$?
@@ -465,8 +471,13 @@ test_url_real() {
     # 也可用 ulimit -f 但好像 cygwin 不支持
     # ${PIPESTATUS[n]} 表示第n个管道的返回值
     echo $url
+    # myowninstaller: check TLS certificates; keep --insecure only for old Cygwin on Windows
+    local tls_opt=
+    if is_in_windows; then
+        tls_opt=--insecure
+    fi
     for i in $(seq 5 -1 0); do
-        if command curl --insecure --connect-timeout 10 -Lfr 0-1048575 "$url" \
+        if command curl $tls_opt --connect-timeout 10 -Lfr 0-1048575 "$url" \
             1> >(exec head -c 1048576 >$tmp_file) \
             2> >(exec grep -v 'curl: (23)' >&2); then
             break
@@ -1556,8 +1567,9 @@ setos() {
         else
             mirror=http://dl-cdn.alpinelinux.org/alpine/v$releasever
         fi
-        set_osvar vmlinuz "$mirror/releases/$basearch/netboot/vmlinuz-$flavour"
-        set_osvar initrd "$mirror/releases/$basearch/netboot/initramfs-$flavour"
+        # myowninstaller: kernel and initramfs are downloaded here, where the clock is right, so use https
+        set_osvar vmlinuz "${mirror/#http:/https:}/releases/$basearch/netboot/vmlinuz-$flavour"
+        set_osvar initrd "${mirror/#http:/https:}/releases/$basearch/netboot/initramfs-$flavour"
         set_osvar modloop "$mirror/releases/$basearch/netboot/modloop-$flavour"
         set_osvar repo "$mirror/main"
     }

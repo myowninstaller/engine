@@ -1,6 +1,7 @@
 #!/bin/ash
 # shellcheck shell=dash
 # shellcheck disable=SC2086,SC3047,SC3036,SC3010,SC3001,SC3060,SC3015
+# Modified by myowninstaller (2026-12-06): see MODIFICATIONS.md
 # alpine 默认使用 busybox ash
 # 注意 bash 和 ash 以下语句结果不同
 # [[ a = '*a' ]] && echo 1
@@ -7387,17 +7388,10 @@ install_windows() {
                     echo https://downloadmirror.intel.com/849483/Wired_driver_30.0.1_${arch_intel}.zip
                     ;;
                 x64)
-                    id=$(
-                        case "$product_ver" in
-                        10) echo 18293 ;;
-                        11) echo 727998 ;;
-                        2016) echo 18737 ;;
-                        2019) echo 19372 ;;
-                        2022) echo 706171 ;;
-                        2025) echo 838943 ;;
-                        esac
-                    )
-                    get_intel_download_url "$id" "(Wired_driver|prowin).*${arch_intel}(legacy)?\.(zip|exe)"
+                    # myowninstaller: Intel's download pages now redirect, so looking up the link fails.
+                    # Wired_driver_31.3 has NDIS65, NDIS68, W11, WS2022 and WS2025 folders,
+                    # which covers Windows 10/11 and Server 2016 to 2025. Its SHA-256 is checked below.
+                    echo https://downloadmirror.intel.com/931387/Wired_driver_31.3_x64.zip
                     ;;
                 esac ;;
             esac
@@ -7405,7 +7399,23 @@ install_windows() {
 
         # 注意 intel 禁止了 aria2 下载
         # 还使用了 aws waf，要用浏览器通过 js 获取 aws-waf-token cookie 才能下载
-        download_via_browser "$url" $drv/intel.zip
+        # myowninstaller: for the pinned package, try a plain download first (it works on
+        # downloadmirror.intel.com) and check its SHA-256; the browser download stays as a fallback.
+        intel_sha256=$(
+            case "$url" in
+            */931387/Wired_driver_31.3_x64.zip) echo a37d947825012859eb30a8a2d9f5f9fd5e5fa3b1dbe2df75272af8aae44b8ccb ;;
+            esac
+        )
+        if [ -n "$intel_sha256" ]; then
+            if ! { wget -U 'Mozilla/5.0 (X11; Linux x86_64)' -O $drv/intel.zip "$url" &&
+                echo "$intel_sha256  $drv/intel.zip" | sha256sum -c -; }; then
+                download_via_browser "$url" $drv/intel.zip
+                echo "$intel_sha256  $drv/intel.zip" | sha256sum -c - ||
+                    error_and_exit "Intel driver package checksum mismatch"
+            fi
+        else
+            download_via_browser "$url" $drv/intel.zip
+        fi
 
         # inf 可能是 UTF-16 LE？因此用 rg 搜索
         # 用 busybox unzip 解压 win10 驱动时，路径和文件名会粘在一起
