@@ -7,8 +7,8 @@
 # alpine 默认没有 bash，因此 shebang 用 sh，再 exec 切换到 bash
 
 set -eE
-confhome=https://raw.githubusercontent.com/myowninstaller/engine/1c0564f6b040d6f4b4e5e528c1955cfc66675475
-confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/1c0564f6b040d6f4b4e5e528c1955cfc66675475
+confhome=https://raw.githubusercontent.com/myowninstaller/engine/09a19c8cc6c67cf9f065a3ae3d7ec89ff52f4c63
+confhome_cn=https://raw.githubusercontent.com/myowninstaller/engine/09a19c8cc6c67cf9f065a3ae3d7ec89ff52f4c63
 # confhome_cn=https://www.ghproxy.cc/https://raw.githubusercontent.com/bin456789/reinstall/main
 
 # 用于判断 reinstall.sh 和 trans.sh 是否兼容
