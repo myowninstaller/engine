@@ -504,7 +504,71 @@ get_approximate_ram_size() {
     echo "$ram_size"
 }
 
+# Optional progress reports, only when reinstall.sh got --report-config.
+# New log lines are posted every few seconds; a failed post never stops the install.
+report_get() {
+    sed -n "s/^$1=//p" /configs/report | head -n 1
+}
+
+report_send() {
+    local dir=/tmp/report off n lines
+    mkdir -p $dir
+    if ! [ -f $dir/body ]; then
+        off=$(cat $dir/off 2>/dev/null || echo 0)
+        n=$(($(cat $dir/n 2>/dev/null || echo 0) + 1))
+        # only whole lines, so a title is never cut in two
+        tail -c +$((off + 1)) /reinstall.log 2>/dev/null | head -c 60000 | tr '\r' '\n' >$dir/new
+        lines=$(wc -l <$dir/new)
+        head -n "$lines" $dir/new >$dir/part
+        echo $((off + $(wc -c <$dir/part))) >$dir/next
+        echo $n >$dir/n
+        {
+            printf 'src=engine\nn=%s\nlog<<\n' "$n"
+            # keep only the newest download progress line of each block
+            awk '/^\[#/ { p = $0; next } { if (p != "") print p; p = ""; print } END { if (p != "") print p }' $dir/part |
+                grep -Fiv -e password -e token || true
+        } >$dir/body
+    fi
+    if wget -q -T 15 -O /dev/null --header "Authorization: Bearer $(report_get token)" \
+        --post-data "$(cat $dir/body)" "$(report_get url)" 2>/dev/null; then
+        mv $dir/next $dir/off
+        rm -f $dir/body
+    else
+        return 1
+    fi
+}
+
+report_start() {
+    [ -s /configs/report ] || return 0
+    rm -rf /tmp/report
+    mkdir -p /tmp/report
+    # each run uses its own numbers, so a second run is not taken for a repeat
+    echo $(($(date +%s) % 100000000)) >/tmp/report/n
+    (
+        trap - ERR
+        set +e
+        while true; do
+            report_send
+            sleep 5
+        done
+    ) &
+    report_pid=$!
+}
+
+report_flush() {
+    [ -n "$report_pid" ] || return 0
+    sleep 2
+    kill "$report_pid" 2>/dev/null || true
+    for _ in 1 2 3; do
+        # first the block that may be waiting, then the rest
+        report_send && report_send && break
+        sleep 3
+    done
+    report_pid=
+}
+
 setup_web_if_enough_ram() {
+    [ -s /configs/report ] && return
     total_ram=$(get_approximate_ram_size)
     # 512内存才安装
     if [ "$total_ram" -ge 400 ]; then
@@ -3773,6 +3837,14 @@ EOF
         download "$confhome/windows-frpc.xml" "$os_dir/frpc/frpc.xml"
         download "$confhome/windows-frpc.bat" "$os_dir/frpc/frpc.bat"
         bats="$bats frpc\frpc.bat"
+    fi
+
+    # 8. progress report, extra files and the user's own command
+    if [ -s /configs/report ]; then
+        download $confhome/windows-report.ps1 $os_dir/windows-report.ps1
+        download $confhome/windows-report.bat $os_dir/windows-report.bat
+        cp -f /configs/report $os_dir/windows-report.cfg
+        bats="$bats windows-report.bat"
     fi
 
     if $use_gpo; then
@@ -9084,6 +9156,7 @@ trans() {
     fi
 
     info 'done'
+    report_flush
     # 让 web 输出全部内容
     sleep 5
 }
@@ -9177,6 +9250,8 @@ if [ "$hold" = 1 ]; then
         exit
     fi
 fi
+
+report_start
 
 # 正式运行重装
 # shellcheck disable=SC2046,SC2194

@@ -4546,7 +4546,7 @@ get_ip_conf_cmd() {
 }
 
 is_need_web_viewer() {
-    ! { [ "$distro" = netboot.xyz ] || is_alpine_live; }
+    [ -z "$report_config" ] && ! { [ "$distro" = netboot.xyz ] || is_alpine_live; }
 }
 
 mod_initrd_alpine() {
@@ -4728,6 +4728,9 @@ EOF
     fi
     if [ -n "$frpc_config" ]; then
         cat "$frpc_config" >$initrd_dir/configs/frpc.conf
+    fi
+    if [ -n "$report_config" ]; then
+        (umask 077 && cat "$report_config" >$initrd_dir/configs/report)
     fi
 
     # 收集 cloud-data 打包进 initrd
@@ -5205,6 +5208,8 @@ bit:
 iso:
 user:|username:
 passwd:|password:
+password-file:
+report-config:
 rdp-port:
 ssh-port:
 web-port:|http-port:
@@ -5226,6 +5231,8 @@ get_long_opts_dd() {
 img:
 user:|username:
 passwd:|password:
+password-file:
+report-config:
 ssh-key:|public-key:
 ssh-port:
 rdp-port:
@@ -5487,6 +5494,18 @@ while true; do
     --passwd | --password)
         [ -n "$2" ] || error_and_exit "Need value for $1"
         password=$2
+        shift 2
+        ;;
+    --password-file)
+        # keeps the password out of the process list
+        [ -s "$2" ] || error_and_exit "File not exists or empty: $2"
+        password=$(head -n 1 "$2")
+        shift 2
+        ;;
+    --report-config)
+        # url=, token= and optional file=/command= lines, see trans.sh report_send
+        [ -s "$2" ] || error_and_exit "File not exists or empty: $2"
+        report_config=$(readlink -f "$2")
         shift 2
         ;;
     --ssh-key | --public-key)
